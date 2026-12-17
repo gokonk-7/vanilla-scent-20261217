@@ -89,10 +89,35 @@ def score(candidate) -> int:
     return sum(w * s for w, s in zip(WEIGHTS, candidate[1:]))
 
 
+def balance_audit(text: str) -> list:
+    """Check the winning recipe keeps its balance mechanically.
+
+    Vanilla must be dispersed through the sugar before it meets water,
+    the beans must be whole and toasted (never ground, never boiled),
+    and the room-only safety line must be present. Returns the list of
+    failed checks; empty means the aroma stays balanced as designed.
+    """
+    low = text.lower()
+    checks = {
+        "vanilla dispersed in sugar": "rub vanilla seeds into sugar" in low,
+        "whole beans, not ground": "whole coffee beans" in low,
+        "dry-toast bloom": "dry-toast" in low,
+        "never a boil": "never a boil" in low,
+        "exact water quantity": "750 ml" in low,
+        "room-only safety": "room scent only, never for skin" in low,
+        "no flammable solvent": all(
+            word not in low for word in ("alcohol", "vodka", "ethanol")
+        ),
+    }
+    return [name for name, ok in checks.items() if not ok]
+
+
 def main() -> int:
     ranked = sorted(CANDIDATES, key=score, reverse=True)
     entry = ranked[0][0]
     assert gate_ok(entry), "winning recipe fails the gate"
+    failed = balance_audit(entry)
+    assert not failed, f"balance audit failed: {failed}"
 
     # Write the entry FIRST, before any audit output.
     out_dir = os.environ.get("OUTPUT_DIR", "/output")
